@@ -1,4 +1,5 @@
 import React from "react";
+import { Button } from "./components/ui/button";
 
 type ToolbarProps = {
   activeMode: string | null;
@@ -8,32 +9,28 @@ type ToolbarProps = {
 const Toolbar: React.FC<ToolbarProps> = ({ activeMode, setActiveMode }) => {
   return (
     <div
-      style={{
-        padding: "10px",
-        backgroundColor: "#fff",
-        border: "1px solid #ccc",
-      }}
+      className="flex p-2 gap-1"
     >
-      <button onClick={() => setActiveMode("poi")}>
+      <Button onClick={() => setActiveMode("poi")}>
         {" "}
         {activeMode === "poi" ? "✓ " : ""}Add POI
-      </button>
-      <button onClick={() => setActiveMode("ruler")}>
+      </Button>
+      <Button onClick={() => setActiveMode("ruler")}>
         {" "}
         {activeMode === "ruler" ? "✓ " : ""}Ruler
-      </button>
-      <button onClick={() => setActiveMode("circle")}>
+      </Button>
+      <Button onClick={() => setActiveMode("circle")}>
         {activeMode === "circle" ? "✓ " : ""}Circle
-      </button>
-      <button onClick={() => setActiveMode("polyline")}>
+      </Button>
+      <Button onClick={() => setActiveMode("polyline")}>
         {activeMode === "polyline" ? "✓ " : ""}Polyline
-      </button>
-      <button onClick={() => setActiveMode("polygon")}>
+      </Button>
+      <Button onClick={() => setActiveMode("polygon")}>
         {activeMode === "polygon" ? "✓ " : ""}Polygon
-      </button>
-      <button onClick={() => setActiveMode(null)}>
-        {activeMode === "ruler" ? "✓ " : ""}Clear Mode
-      </button>
+      </Button>
+      <Button onClick={() => setActiveMode(null)}>
+        Clear Mode
+      </Button>
     </div>
   );
 };

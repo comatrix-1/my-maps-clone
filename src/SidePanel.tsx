@@ -146,32 +146,37 @@ const SidePanel: React.FC = () => {
   };
 
   return (
-    <div className="side-panel">
-      <div className="panel-header">
-        <h3>Layers</h3>
-        <div className="add-layer">
+    <div className="absolute top-[60px] left-5 w-[300px] bg-white rounded-lg shadow-lg z-[1000] max-h-[calc(100vh-80px)] overflow-y-auto">
+      <div className="p-4 border-b border-gray-200">
+        <h3 className="text-lg font-medium mb-2.5">Layers</h3>
+        <div className="flex mt-2.5">
           <input
             type="text"
             value={newLayerName}
             onChange={(e) => setNewLayerName(e.target.value)}
             placeholder="New layer name"
+            className="flex-1 px-2 py-2 mr-1 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <button onClick={handleAddLayer}>+</button>
+          <button 
+            onClick={handleAddLayer}
+            className="px-3 py-0 bg-green-500 text-white rounded-md hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500"
+          >
+            +
+          </button>
         </div>
       </div>
 
-      <div className="layers-list">
+      <div className="p-2.5">
         {layers.map((layer) => {
           const layerItems = getLayerItems(layer.id);
           return (
-            <div key={layer.id} className="layer-item">
-              <div className="layer-header">
+            <div key={layer.id} className="mb-2.5 border border-gray-200 rounded-md overflow-hidden">
+              <div className="flex items-center px-3 py-2 bg-gray-50 cursor-pointer">
                 <div
-                  className="layer-header-content"
+                  className="flex items-center flex-1"
                   onClick={() => toggleLayerExpand(layer.id)}
-                  style={{ display: 'flex', alignItems: 'center', flex: 1 }}
                 >
-                  <span className="expand-icon" style={{ marginRight: '8px' }}>
+                  <span className="mr-2 text-sm">
                     {expandedLayers[layer.id] ? '▼' : '▶'}
                   </span>
                   <input
@@ -183,7 +188,7 @@ const SidePanel: React.FC = () => {
                     }}
                     aria-label={`Toggle ${layer.name} visibility`}
                     onClick={(e) => e.stopPropagation()}
-                    style={{ marginRight: '8px' }}
+                    className="mr-2"
                   />
                   {editingLayerId === layer.id ? (
                     <input
@@ -194,25 +199,25 @@ const SidePanel: React.FC = () => {
                       onKeyDown={(e) => e.key === 'Enter' && saveLayerEdit(layer.id)}
                       onClick={(e) => e.stopPropagation()}
                       autoFocus
-                      style={{ flex: 1, marginRight: '8px' }}
+                      className="flex-1 mr-2 px-1 py-0.5 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500"
                     />
                   ) : (
                     <span
-                      className={`layer-name ${activeLayerId === layer.id ? 'active' : ''}`}
-                      style={{ flex: 1, cursor: 'pointer' }}
+                      className={`flex-1 py-1 cursor-pointer ${activeLayerId === layer.id ? 'font-bold text-blue-600' : ''}`}
                       onClick={() => setActiveLayer(layer.id)}
                     >
-                      {layer.name} <span style={{ color: '#666', fontSize: '0.9em' }}>({layer.items.length})</span>
+                      {layer.name} <span className="text-gray-500 text-sm">({layer.items.length})</span>
                     </span>
                   )}
                 </div>
-                <div className="layer-actions">
+                <div className="ml-auto">
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedLayer(selectedLayer === layer.id ? null : layer.id);
                     }}
                     aria-label="Layer options"
+                    className="px-2 py-1 text-gray-600 hover:bg-gray-200 rounded"
                   >
                     ⋮
                   </button>
@@ -220,76 +225,51 @@ const SidePanel: React.FC = () => {
               </div>
 
               {expandedLayers[layer.id] && (
-                <div className="layer-items" style={{ padding: '8px 12px 8px 36px', borderTop: '1px solid #f0f0f0' }}>
+                <div className="px-3 py-2 pl-9 border-t border-gray-100">
                   {layerItems.map((item) => (
                     <div
                       key={item.id}
-                      className="layer-item-row"
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        padding: '4px 0',
-                        fontSize: '13px',
-                        borderBottom: '1px solid #f8f8f8'
-                      }}
-                      data-selected={selectedObjectId === item.id}
+                      className={`flex items-center py-1 text-sm border-b border-gray-50 ${selectedObjectId === item.id ? 'bg-blue-50' : ''} hover:bg-gray-50 cursor-pointer`}
                       onClick={() => handleItemClick(item)}
                     >
-                      <span style={{ marginRight: '8px' }}>{getItemIcon(item)}</span>
-                      <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      <span className="mr-2">{getItemIcon(item)}</span>
+                      <span className="whitespace-nowrap overflow-hidden text-ellipsis">
                         {item.label || `Unnamed ${'center' in item ? 'circle' : 'points' in item ? (item.points.length > 2 ? 'polygon' : 'polyline') : 'marker'}`}
                       </span>
                     </div>
                   ))}
                   {layer.items.length === 0 && (
-                    <div style={{ color: '#999', fontSize: '12px', fontStyle: 'italic', padding: '8px 0', textAlign: 'center' }}>
+                    <div className="text-gray-400 text-xs italic py-2 text-center">
                       No items in this layer
                     </div>
                   )}
                 </div>
               )}
               {selectedLayer === layer.id && (
-                <div className="layer-options" style={{ padding: '8px 12px', background: '#f9f9f9', borderTop: '1px solid #eee' }}>
-                  <div className="import-section" style={{ marginBottom: '12px' }}>
+                <div className="px-3 py-2 bg-gray-50 border-t border-gray-200">
+                  <div className="mb-3">
                     <input
                       type="file"
                       accept=".kml,.kmz"
                       onChange={handleFileChange}
                       id={`file-upload-${layer.id}`}
-                      style={{ width: '100%', marginBottom: '8px', fontSize: '12px' }}
+                      className="w-full mb-2 text-xs"
                     />
                     <button
                       onClick={handleImport}
                       disabled={!selectedFile}
-                      style={{
-                        width: '100%',
-                        padding: '6px',
-                        background: '#4CAF50',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        fontSize: '13px'
-                      }}
+                      className={`w-full py-1.5 text-white rounded-md text-sm ${selectedFile ? 'bg-green-500 hover:bg-green-600' : 'bg-gray-400 cursor-not-allowed'}`}
                     >
                       Import KML/KMZ
                     </button>
                   </div>
-                  <div className="layer-actions-menu" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <div className="flex gap-2 flex-wrap">
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         startEditingLayer(layer);
                       }}
-                      style={{
-                        flex: 1,
-                        padding: '4px 8px',
-                        fontSize: '12px',
-                        background: '#f0f0f0',
-                        border: '1px solid #ddd',
-                        borderRadius: '4px',
-                        cursor: 'pointer'
-                      }}
+                      className="flex-1 px-2 py-1 text-xs bg-gray-100 border border-gray-300 rounded-md hover:bg-gray-200"
                     >
                       Rename
                     </button>
@@ -298,16 +278,7 @@ const SidePanel: React.FC = () => {
                         e.stopPropagation();
                         handleLayerDelete(layer.id);
                       }}
-                      style={{
-                        flex: 1,
-                        padding: '4px 8px',
-                        fontSize: '12px',
-                        background: '#f8d7da',
-                        border: '1px solid #f5c6cb',
-                        borderRadius: '4px',
-                        color: '#721c24',
-                        cursor: 'pointer'
-                      }}
+                      className="flex-1 px-2 py-1 text-xs bg-red-100 border border-red-200 text-red-700 rounded-md hover:bg-red-200"
                     >
                       Delete
                     </button>
@@ -327,16 +298,7 @@ const SidePanel: React.FC = () => {
                         document.body.removeChild(a);
                         URL.revokeObjectURL(url);
                       }}
-                      style={{
-                        flex: '1 0 100%',
-                        padding: '4px 8px',
-                        fontSize: '12px',
-                        background: '#e2e3e5',
-                        border: '1px solid #d6d8db',
-                        borderRadius: '4px',
-                        cursor: 'pointer',
-                        marginTop: '4px'
-                      }}
+                      className="flex-[1_0_100%] px-2 py-1 text-xs bg-gray-200 border border-gray-300 rounded-md hover:bg-gray-300 mt-1"
                     >
                       Export as KML
                     </button>
@@ -347,139 +309,6 @@ const SidePanel: React.FC = () => {
           )
         })}
       </div>
-
-      <style>{`
-        .side-panel {
-          position: absolute;
-          top: 60px;
-          left: 20px;
-          width: 300px;
-          background: white;
-          border-radius: 8px;
-          box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-          z-index: 1000;
-          max-height: calc(100vh - 80px);
-          overflow-y: auto;
-        }
-        .panel-header {
-          padding: 15px;
-          border-bottom: 1px solid #eee;
-        }
-        .panel-header h3 {
-          margin: 0 0 10px 0;
-        }
-        .add-layer {
-          display: flex;
-          margin-top: 10px;
-        }
-        .add-layer input {
-          flex: 1;
-          padding: 8px;
-          margin-right: 5px;
-          border: 1px solid #ddd;
-          border-radius: 4px;
-        }
-        .add-layer button {
-          padding: 0 12px;
-          background: #4CAF50;
-          color: white;
-          border: none;
-          border-radius: 4px;
-          cursor: pointer;
-        }
-        .layers-list {
-          padding: 10px;
-        }
-        .layer-item {
-          margin-bottom: 10px;
-          border: 1px solid #eee;
-          border-radius: 4px;
-          overflow: hidden;
-        }
-        .layer-header {
-          display: flex;
-          align-items: center;
-          padding: 8px 12px;
-          background: #f8f9fa;
-          cursor: pointer;
-        }
-        .layer-header input[type="checkbox"] {
-          margin-right: 8px;
-        }
-        .layer-name {
-          flex: 1;
-          padding: 4px 0;
-          background: none;
-          border: none;
-          text-align: left;
-          cursor: pointer;
-          font-size: inherit;
-          color: inherit;
-        }
-        .layer-name.active {
-          font-weight: bold;
-          color: #1a73e8;
-        }
-        .layer-actions {
-          margin-left: auto;
-        }
-        .layer-actions button {
-          background: none;
-          border: none;
-          cursor: pointer;
-          padding: 4px 8px;
-          font-size: 16px;
-          color: #666;
-        }
-        .layer-options {
-          padding: 12px;
-          background: #fff;
-          border-top: 1px solid #eee;
-        }
-        .import-section {
-          margin-bottom: 12px;
-        }
-        .import-section input[type="file"] {
-          width: 100%;
-          margin-bottom: 8px;
-          font-size: 12px;
-        }
-        .import-btn {
-          width: 100%;
-          padding: 8px;
-          background: #4CAF50;
-          color: white;
-          border: none;
-          border-radius: 4px;
-          cursor: pointer;
-          font-size: 14px;
-        }
-        .import-btn:disabled {
-          background: #cccccc;
-          cursor: not-allowed;
-        }
-        .layer-actions-menu {
-          display: flex;
-          gap: 8px;
-          margin-top: 10px;
-        }
-        .layer-actions-menu button {
-          flex: 1;
-          padding: 6px;
-          font-size: 12px;
-          background: #f0f0f0;
-          border: 1px solid #ddd;
-          border-radius: 4px;
-          cursor: pointer;
-        }
-        .layer-actions-menu button:disabled {
-          opacity: 0.6;
-          cursor: not-allowed;
-        }
-        .layer-actions-menu button:hover:not(:disabled) {
-          background: #e0e0e0;
-        }
-      `}</style>
     </div>
   );
 };
