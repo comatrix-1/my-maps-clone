@@ -299,11 +299,11 @@ const App: React.FC = () => {
       <style>{styles}</style>
       <Toolbar activeMode={activeMode} setActiveMode={setActiveMode} />
       <SidePanel />
-      <div style={{ marginLeft: '340px', height: '100%' }}>
+      <div style={{ height: '100%' }}>
         <MapContainer
           center={[1.3360910507988213, 103.83350372314455]}
           zoom={13}
-          style={{ height: "100vh", width: "100vw" }}
+          style={{ height: "100%", width: "100%" }}
           ref={mapRef}
         >
           <TileLayer
