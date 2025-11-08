@@ -23,6 +23,7 @@ interface MapState {
   circles: ICircle[];
   polylines: IPolyline[];
   polygons: IPolygon[];
+  selectedObjectId: string | null;
 
   // Layer management
   layers: ILayer[];
@@ -40,6 +41,12 @@ interface MapState {
   addPolygon: (polygon: IPolygon, layerId?: string) => void;
   editPolygon: (updatedPolygon: IPolygon) => void;
   deletePolygon: (id: string) => void;
+  updateCircle: (updatedCircle: Partial<ICircle> & { id: string }) => void;
+  updatePolyline: (updatedPolyline: Partial<IPolyline> & { id: string }) => void;
+  updatePolygon: (updatedPolygon: Partial<IPolygon> & { id: string }) => void;
+
+  // Selection methods
+  setSelectedObject: (id: string | null) => void;
 
   // Layer methods
   addLayer: (layer: Omit<ILayer, 'id'>) => void;
@@ -58,10 +65,12 @@ interface MapState {
 const useMapStore = create<MapState>()(
   persist(
     (set, get) => ({
+      setSelectedObject: (id) => set({ selectedObjectId: id }),
       // Initial state
       circles: [],
       polylines: [],
       polygons: [],
+      selectedObjectId: null,
       layers: [
         {
           id: 'default-layer',
@@ -143,6 +152,27 @@ const useMapStore = create<MapState>()(
             ),
           };
         }),
+
+      updateCircle: (updatedCircle) =>
+        set((state) => ({
+          circles: state.circles.map((circle) =>
+            circle.id === updatedCircle.id ? { ...circle, ...updatedCircle } : circle
+          ),
+        })),
+
+      updatePolyline: (updatedPolyline) =>
+        set((state) => ({
+          polylines: state.polylines.map((polyline) =>
+            polyline.id === updatedPolyline.id ? { ...polyline, ...updatedPolyline } : polyline
+          ),
+        })),
+
+      updatePolygon: (updatedPolygon) =>
+        set((state) => ({
+          polygons: state.polygons.map((polygon) =>
+            polygon.id === updatedPolygon.id ? { ...polygon, ...updatedPolygon } : polygon
+          ),
+        })),
 
       editPolygon: (updatedPolygon) =>
         set((state) => ({
