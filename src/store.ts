@@ -205,6 +205,10 @@ const useMapStore = create<MapState>()(
           const kmlDoc = parser.parseFromString(kmlContent, 'text/xml');
           const geojson = toGeoJSON.kml(kmlDoc);
 
+          // Extract layer name from KML Document or Folder
+          const docElement = kmlDoc.getElementsByTagName('Document')[0] || kmlDoc.getElementsByTagName('Folder')[0];
+          const layerName = docElement?.getElementsByTagName('name')[0]?.textContent || 'Imported Layer';
+
           // Extract styles and style maps from KML
           const styles: Record<string, any> = {};
           const styleMaps: Record<string, string> = {}; // Maps StyleMap ID to Style ID
@@ -265,6 +269,12 @@ const useMapStore = create<MapState>()(
               }
             }
           });
+
+          // Update layer name if it's not the default layer
+          if (layerId !== 'default-layer') {
+            const { renameLayer } = get();
+            renameLayer(layerId, layerName);
+          }
 
           // Process features and add to the layer
           if (geojson.features) {
@@ -354,7 +364,9 @@ const useMapStore = create<MapState>()(
 
           if (kmlFile && content.files[kmlFile]) {
             const kmlContent = await content.files[kmlFile].async('text');
-            // Await the now-async importKML function
+            
+            // Import the KML content. The importKML function will handle
+            // extracting the name from the document and renaming the layer.
             await get().importKML(layerId, kmlContent);
           } else {
             console.error("No KML file found in KMZ archive.");
