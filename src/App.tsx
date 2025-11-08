@@ -16,6 +16,7 @@ import useMapStore from "./store";
 import { v4 as uuidv4 } from "uuid";
 import CirclePopup from "./CirclePopup";
 import PolygonPopup from "./PolygonPopup";
+import SidePanel from "./SidePanel";
 
 const NEW_CIRCLE_COLOR = "black";
 const NEW_POLYLINE_COLOR = "green";
@@ -30,9 +31,16 @@ const App: React.FC = () => {
     addPolyline,
     polygons,
     addPolygon,
+    activeLayerId,
+    layers,
   } = useMapStore();
   const [activeMode, setActiveMode] = useState<string | null>(null);
-  const [pois, setPois] = useState<LatLng[]>([]);
+  const [pois, setPois] = useState<Array<{
+    id: string;
+    position: LatLng;
+    label: string;
+    description: string;
+  }>>([]);
   const [rulerPoints, setRulerPoints] = useState<LatLng[]>([]);
   const [circleCenter, setCircleCenter] = useState<LatLng | null>(null);
   const [circleRadius, setCircleRadius] = useState<number>(0);
@@ -55,7 +63,15 @@ const App: React.FC = () => {
     }
   };
 
-  const handleAddPOI = (latlng: LatLng) => setPois([...pois, latlng]);
+  const handleAddPOI = (latlng: LatLng) => {
+    const newPoi = {
+      id: uuidv4(),
+      position: latlng,
+      label: 'New POI',
+      description: '',
+    };
+    setPois([...pois, newPoi]);
+  };
 
   const handleRulerClick = (latlng: LatLng) => {
     if (rulerPoints.length === 0) {
@@ -81,7 +97,7 @@ const App: React.FC = () => {
         center: circleCenter,
         radius: circleRadius,
         color: NEW_CIRCLE_COLOR,
-      });
+      }, activeLayerId || undefined);
       setCircleRadius(0);
       setCircleCenter(null);
       setActiveMode("");
@@ -119,7 +135,7 @@ const App: React.FC = () => {
         points: newPoints,
         color: NEW_POLYLINE_COLOR,
       };
-      addPolyline(newPolyline);
+      addPolyline(newPolyline, activeLayerId || undefined);
     }
     setPolylinePoints([]); // Clear the points after saving
     setActiveMode("");
@@ -137,16 +153,18 @@ const App: React.FC = () => {
         points: newPoints,
         color: NEW_POLYGON_COLOR,
       };
-      addPolygon(newPolygon);
+      addPolygon(newPolygon, activeLayerId || undefined);
     }
     setPolygonPoints([]); // Clear the points after saving
     setActiveMode("");
   };
 
   return (
-    <>
+    <div style={{ position: 'relative', width: '100vw', height: '100vh' }}>
       <Toolbar activeMode={activeMode} setActiveMode={setActiveMode} />
-      <MapContainer
+      <SidePanel />
+      <div style={{ marginLeft: '340px', height: '100%' }}>
+        <MapContainer
         center={[1.3360910507988213, 103.83350372314455]}
         zoom={13}
         style={{ height: "100vh", width: "100vw" }}
@@ -164,8 +182,15 @@ const App: React.FC = () => {
           onFinishPolygon={handleFinishPolygon}
         />
 
-        {pois.map((poi, idx) => (
-          <Marker key={idx} position={poi} />
+        {pois.map((poi) => (
+          <Marker key={poi.id} position={poi.position}>
+            <Popup>
+              <div>
+                <h4>{poi.label}</h4>
+                <p>{poi.description}</p>
+              </div>
+            </Popup>
+          </Marker>
         ))}
 
         {rulerPoints.length >= 1 && currentMousePositionRef.current && (
@@ -244,7 +269,8 @@ const App: React.FC = () => {
           </Circle>
         ))}
       </MapContainer>
-    </>
+      </div>
+    </div>
   );
 };
 
