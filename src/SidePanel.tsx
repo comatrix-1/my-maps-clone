@@ -1,5 +1,6 @@
-import React, { useState, ChangeEvent } from 'react';
+import React, { useState, ChangeEvent, useMemo } from 'react';
 import useMapStore from './store';
+import type { ICircle, IPolyline, IPolygon } from './types';
 
 interface ILayer {
   id: string;
@@ -8,6 +9,9 @@ interface ILayer {
   items: string[];
   type?: 'marker' | 'polyline' | 'polygon' | 'circle';
 }
+
+// Define a union type for all possible item types
+type MapItem = (ICircle | IPolyline | IPolygon) & { type: 'circle' | 'polyline' | 'polygon' };
 
 const SidePanel: React.FC = () => {
   const { 
@@ -20,8 +24,54 @@ const SidePanel: React.FC = () => {
     removeLayer,
     renameLayer,
     setActiveLayer,
-    activeLayerId
+    activeLayerId,
+    circles,
+    polylines,
+    polygons
   } = useMapStore();
+  
+  // Track expanded layers
+  const [expandedLayers, setExpandedLayers] = useState<Record<string, boolean>>({});
+  
+  // Get all items for a specific layer
+  const getLayerItems = useMemo(() => (layerId: string): MapItem[] => {
+    const layer = layers.find(l => l.id === layerId);
+    if (!layer) return [];
+    
+    return layer.items.map(itemId => {
+      // Check in circles
+      const circle = circles.find(c => c.id === itemId);
+      if (circle) return { ...circle, type: 'circle' as const };
+      
+      // Check in polylines
+      const polyline = polylines.find(p => p.id === itemId);
+      if (polyline) return { ...polyline, type: 'polyline' as const };
+      
+      // Check in polygons
+      const polygon = polygons.find(p => p.id === itemId);
+      if (polygon) return { ...polygon, type: 'polygon' as const };
+      
+      return null;
+    }).filter(Boolean) as MapItem[];
+  }, [layers, circles, polylines, polygons]);
+  
+  // Toggle layer expansion
+  const toggleLayerExpand = (layerId: string) => {
+    setExpandedLayers(prev => ({
+      ...prev,
+      [layerId]: !prev[layerId]
+    }));
+  };
+  
+  // Get icon for item type
+  const getItemIcon = (type: string) => {
+    switch(type) {
+      case 'circle': return '⭕';
+      case 'polyline': return '〰️';
+      case 'polygon': return '⬡';
+      default: return '📍';
+    }
+  };
   
   const [newLayerName, setNewLayerName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -120,31 +170,46 @@ const handleExport = (layerId: string) => {
         {layers.map((layer) => (
           <div key={layer.id} className="layer-item">
             <div className="layer-header">
-              <input
-                type="checkbox"
-                checked={layer.visible}
-                onChange={() => toggleLayerVisibility(layer.id)}
-                aria-label={`Toggle ${layer.name} visibility`}
-              />
-              {editingLayerId === layer.id ? (
+              <div 
+                className="layer-header-content" 
+                onClick={() => toggleLayerExpand(layer.id)}
+                style={{ display: 'flex', alignItems: 'center', flex: 1 }}
+              >
+                <span className="expand-icon" style={{ marginRight: '8px' }}>
+                  {expandedLayers[layer.id] ? '▼' : '▶'}
+                </span>
                 <input
-                  type="text"
-                  value={editLayerName}
-                  onChange={(e) => setEditLayerName(e.target.value)}
-                  onBlur={() => saveLayerEdit(layer.id)}
-                  onKeyDown={(e) => e.key === 'Enter' && saveLayerEdit(layer.id)}
-                  autoFocus
+                  type="checkbox"
+                  checked={layer.visible}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    toggleLayerVisibility(layer.id);
+                  }}
+                  aria-label={`Toggle ${layer.name} visibility`}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ marginRight: '8px' }}
                 />
-              ) : (
-                <button 
-                  type="button"
-                  className={`layer-name ${activeLayerId === layer.id ? 'active' : ''}`}
-                  onClick={() => setActiveLayer(layer.id)}
-                  onKeyDown={(e) => e.key === 'Enter' && setActiveLayer(layer.id)}
-                >
-                  {layer.name}
-                </button>
-              )}
+                {editingLayerId === layer.id ? (
+                  <input
+                    type="text"
+                    value={editLayerName}
+                    onChange={(e) => setEditLayerName(e.target.value)}
+                    onBlur={() => saveLayerEdit(layer.id)}
+                    onKeyDown={(e) => e.key === 'Enter' && saveLayerEdit(layer.id)}
+                    onClick={(e) => e.stopPropagation()}
+                    autoFocus
+                    style={{ flex: 1, marginRight: '8px' }}
+                  />
+                ) : (
+                  <span 
+                    className={`layer-name ${activeLayerId === layer.id ? 'active' : ''}`}
+                    style={{ flex: 1, cursor: 'pointer' }}
+                    onClick={() => setActiveLayer(layer.id)}
+                  >
+                    {layer.name} <span style={{ color: '#666', fontSize: '0.9em' }}>({layer.items.length})</span>
+                  </span>
+                )}
+              </div>
               <div className="layer-actions">
                 <button 
                   onClick={(e) => {
@@ -158,27 +223,125 @@ const handleExport = (layerId: string) => {
               </div>
             </div>
             
+            {expandedLayers[layer.id] && (
+              <div className="layer-items" style={{ padding: '8px 12px 8px 36px', borderTop: '1px solid #f0f0f0' }}>
+                {getLayerItems(layer.id).map((item) => (
+                  <div 
+                    key={item.id} 
+                    className="layer-item-row" 
+                    style={{ 
+                      display: 'flex', 
+                      alignItems: 'center',
+                      padding: '4px 0',
+                      fontSize: '13px',
+                      borderBottom: '1px solid #f8f8f8'
+                    }}
+                  >
+                    <span style={{ marginRight: '8px' }}>{getItemIcon(item.type)}</span>
+                    <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {item.label || `Unnamed ${item.type}`}
+                    </span>
+                  </div>
+                ))}
+                {layer.items.length === 0 && (
+                  <div style={{ color: '#999', fontSize: '12px', fontStyle: 'italic', padding: '8px 0', textAlign: 'center' }}>
+                    No items in this layer
+                  </div>
+                )}
+              </div>
+            )}
             {selectedLayer === layer.id && (
-              <div className="layer-options">
-                <div className="import-section">
+              <div className="layer-options" style={{ padding: '8px 12px', background: '#f9f9f9', borderTop: '1px solid #eee' }}>
+                <div className="import-section" style={{ marginBottom: '12px' }}>
                   <input 
                     type="file" 
                     accept=".kml,.kmz" 
                     onChange={handleFileChange}
                     id={`file-upload-${layer.id}`}
+                    style={{ width: '100%', marginBottom: '8px', fontSize: '12px' }}
                   />
                   <button 
                     onClick={handleImport} 
                     disabled={!selectedFile}
-                    className="import-btn"
+                    style={{
+                      width: '100%',
+                      padding: '6px',
+                      background: '#4CAF50',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      fontSize: '13px'
+                    }}
                   >
                     Import KML/KMZ
                   </button>
                 </div>
-                <div className="layer-actions-menu">
-                  <button onClick={() => startEditingLayer(layer)}>Rename</button>
-                  <button onClick={() => handleLayerDelete(layer.id)}>Delete</button>
-                  <button disabled>Export</button>
+                <div className="layer-actions-menu" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      startEditingLayer(layer);
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '4px 8px',
+                      fontSize: '12px',
+                      background: '#f0f0f0',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Rename
+                  </button>
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleLayerDelete(layer.id);
+                    }}
+                    style={{
+                      flex: 1,
+                      padding: '4px 8px',
+                      fontSize: '12px',
+                      background: '#f8d7da',
+                      border: '1px solid #f5c6cb',
+                      borderRadius: '4px',
+                      color: '#721c24',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    Delete
+                  </button>
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      const kmlContent = exportKML(layer.id);
+                      if (!kmlContent) return;
+                      
+                      const blob = new Blob([kmlContent], { type: 'application/vnd.google-earth.kml+xml' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `${layer.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.kml`;
+                      document.body.appendChild(a);
+                      a.click();
+                      document.body.removeChild(a);
+                      URL.revokeObjectURL(url);
+                    }}
+                    style={{
+                      flex: '1 0 100%',
+                      padding: '4px 8px',
+                      fontSize: '12px',
+                      background: '#e2e3e5',
+                      border: '1px solid #d6d8db',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      marginTop: '4px'
+                    }}
+                  >
+                    Export as KML
+                  </button>
                 </div>
               </div>
             )}
