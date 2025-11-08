@@ -175,7 +175,6 @@ const MapObjectPopup: React.FC<MapObjectPopupProps> = ({
           }
         }}
         style={{
-          outline: isSelected ? '2px solid #4CAF50' : 'none',
           borderRadius: '4px',
           padding: '4px',
           cursor: 'pointer'

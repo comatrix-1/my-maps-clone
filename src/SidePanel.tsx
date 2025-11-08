@@ -233,25 +233,12 @@ const SidePanel: React.FC = () => {
                         borderBottom: '1px solid #f8f8f8'
                       }}
                       data-selected={selectedObjectId === item.id}
+                      onClick={() => handleItemClick(item)}
                     >
                       <span style={{ marginRight: '8px' }}>{getItemIcon(item)}</span>
                       <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                         {item.label || `Unnamed ${'center' in item ? 'circle' : 'points' in item ? (item.points.length > 2 ? 'polygon' : 'polyline') : 'marker'}`}
                       </span>
-                      <button
-                        onClick={() => handleItemClick(item)}
-                        style={{
-                          flex: 1,
-                          padding: '4px 8px',
-                          fontSize: '12px',
-                          background: '#f0f0f0',
-                          border: '1px solid #ddd',
-                          borderRadius: '4px',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        Select
-                      </button>
                     </div>
                   ))}
                   {layer.items.length === 0 && (
